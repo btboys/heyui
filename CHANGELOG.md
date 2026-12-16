@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.5.4](https://github.com/btboys/heyui/compare/v2.5.3...v2.5.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* **date-range-picker:** 原地回填 v-model 后输入框同步、保留自定义 placeholder、单边输入回退并补齐多语言 ([f0977a1](https://github.com/btboys/heyui/commit/f0977a12))
+
 ### [2.5.3](https://github.com/btboys/heyui/compare/v2.5.2...v2.5.3) (2026-12-16)
 
 
