@@ -206,12 +206,35 @@
     .@{prefix}input {
       width: 100%;
     }
+    .@{datetime-picker-prefix}-input-range > .@{prefix}input {
+      width: auto;
+    }
     .@{datetime-picker-prefix}-show:hover,
     .@{pop-ref-prefix} {
       > input:not([disabled]) {
         border-color: @primary-color;
         box-shadow: @box-shadow-input;
       }
+      .@{datetime-picker-prefix}-input-range > input:not([disabled]) {
+        border-color: @primary-color;
+        box-shadow: @box-shadow-input;
+      }
     }
+  }
+  &-input-range {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    > .@{prefix}input {
+      flex: 1 1 0;
+      min-width: 0;
+      width: auto;
+    }
+  }
+  &-input-separator {
+    flex: none;
+    padding: 0 4px;
+    color: @dark4-color;
+    font-size: 12px;
   }
 }

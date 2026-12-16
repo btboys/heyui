@@ -109,7 +109,11 @@ const lang = {
       endTime: 'end',
       customize: 'customize',
       start: 'start',
-      end: 'end'
+      end: 'end',
+      startPlaceholder: 'start date',
+      endPlaceholder: 'end date',
+      invalidDate: 'Invalid date, e.g. 2026-12-16',
+      dateOrder: 'Start date cannot be later than end date'
     },
     wordlimit: {
       warn: 'You are limited to enter {0} words'

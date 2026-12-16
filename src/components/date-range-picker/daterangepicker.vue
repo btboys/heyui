@@ -2,7 +2,34 @@
   <div :class="dateCls">
     <div v-if="noBorder" class="h-datetime-show text-hover">{{ showDate || showPlaceholder }}</div>
     <div v-else class="h-input h-datetime-show">
-      <input type="text" class="h-input" :value="show" readonly :placeholder="showPlaceholder" :disabled="disabled" />
+      <div v-if="inputable" class="h-datetime-input-range" @focusout="onRangeFocusOut">
+        <input
+          type="text"
+          class="h-input h-datetime-input-start"
+          :value="inputStart"
+          :placeholder="startPlaceholder"
+          :disabled="disabled"
+          @input="inputStart = $event.target.value"
+          @keydown.enter.prevent="commitInput(true)"
+          @keydown.esc.prevent="syncInput"
+          @focus="onInputFocus"
+          @click.stop
+        />
+        <span class="h-datetime-input-separator">-</span>
+        <input
+          type="text"
+          class="h-input h-datetime-input-end"
+          :value="inputEnd"
+          :placeholder="endPlaceholder"
+          :disabled="disabled"
+          @input="inputEnd = $event.target.value"
+          @keydown.enter.prevent="commitInput(true)"
+          @keydown.esc.prevent="syncInput"
+          @focus="onInputFocus"
+          @click.stop
+        />
+      </div>
+      <input v-else type="text" class="h-input" :value="show" readonly :placeholder="showPlaceholder" :disabled="disabled" />
       <i class="h-icon-calendar"></i>
     </div>
     <div :class="datePickerCls" class="h-date-picker">
@@ -57,6 +84,8 @@ import utils from 'heyui/utils/utils';
 import Dropdown from 'heyui/plugins/dropdown';
 import dateBase from 'heyui/components/date-picker/datebase';
 import Locale from 'heyui/mixins/locale';
+import message from 'heyui/plugins/message';
+import parseDateInput from 'heyui/utils/date-input';
 
 const prefix = 'h-datetime';
 
@@ -112,7 +141,10 @@ export default {
         end: manba().add(1, manba.MONTH)
       },
       rangeEnd: '',
-      isShow: false
+      isShow: false,
+      inputStart: '',
+      inputEnd: '',
+      inputFocus: false
     };
   },
   computed: {
@@ -131,6 +163,16 @@ export default {
         return '';
       }
       return `${this.modelValue.start || this.hlang('h.datepicker.start')} - ${this.modelValue.end || this.hlang('h.datepicker.end')}`;
+    },
+    /** 按日期筛选支持键盘录入；月/年/周等区间仍保持只读，避免改动既有账期口径 */
+    inputable() {
+      return this.type === 'date' && !this.disabled;
+    },
+    startPlaceholder() {
+      return this.hlang('h.datepicker.startPlaceholder');
+    },
+    endPlaceholder() {
+      return this.hlang('h.datepicker.endPlaceholder');
     },
     shortcuts() {
       return (this.option && this.option.shortcuts) || [];
@@ -243,6 +285,7 @@ export default {
       this.parseSingle(value, 'start');
       this.parseSingle(value, 'end');
       this.rangeEnd = this.nowDate.end;
+      this.syncInput();
     },
     initNowView() {
       let start = manba();
@@ -264,8 +307,79 @@ export default {
     hide() {
       this.dropdown.hide();
       setTimeout(() => {
+        // 手工编辑期间不回滚输入框草稿，否则刚输入的内容会被清掉
+        if (this.inputFocus) {
+          return;
+        }
         this.parseValue(this.modelValue);
       }, 400);
+    },
+    syncInput() {
+      this.inputStart = this.nowDate.start || '';
+      this.inputEnd = this.nowDate.end || '';
+    },
+    parseInputDate(text) {
+      const date = parseDateInput(text);
+      if (date === '' || date === null) {
+        return date;
+      }
+      return manba(new Date(date.year, date.month - 1, date.day)).format(this.nowFormat);
+    },
+    onInputFocus() {
+      this.inputFocus = true;
+      // 手工编辑时收起日历，避免弹层遮挡输入框；
+      // 同时把日历里未点「确定」的选择回退到已生效值，保证输入框与界面状态一致
+      if (this.dropdown && this.dropdown.isOpen) {
+        this.dropdown.hide();
+        this.parseValue(this.modelValue || {});
+      }
+    },
+    onRangeFocusOut(event) {
+      let range = this.$el.querySelector('.h-datetime-input-range');
+      if (event.relatedTarget && range && range.contains(event.relatedTarget)) {
+        return;
+      }
+      this.inputFocus = false;
+      this.commitInput(false);
+    },
+    /**
+     * @param {Boolean} warn 回车提交时提示错误；失焦提交只静默回退，避免切换筛选条件时频繁弹提示
+     */
+    commitInput(warn) {
+      if (!this.inputable) {
+        return;
+      }
+      const start = this.parseInputDate(this.inputStart);
+      const end = this.parseInputDate(this.inputEnd);
+      if (start === null || end === null) {
+        if (warn) {
+          message.warn(this.hlang('h.datepicker.invalidDate'));
+        }
+        this.syncInput();
+        return;
+      }
+      if (this.bothChoose && (!start || !end)) {
+        return;
+      }
+      if (!start && !end) {
+        // 两端都清空时与日历「清除」保持同一口径：不传空串，避免后端把 '' 当日期解析
+        this.updateValue({});
+        this.$emit('confirm');
+        return;
+      }
+      if (start && end && manba(start, this.nowFormat).time() > manba(end, this.nowFormat).time()) {
+        if (warn) {
+          message.warn(this.hlang('h.datepicker.dateOrder'));
+        }
+        this.syncInput();
+        return;
+      }
+      if (start === (this.nowDate.start || '') && end === (this.nowDate.end || '')) {
+        this.syncInput();
+        return;
+      }
+      this.updateValue({start, end});
+      this.$emit('confirm');
     },
     clear() {
       this.$emit('clear');
