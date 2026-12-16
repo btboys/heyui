@@ -109,7 +109,12 @@ const lang = {
       endTime: 'Koniec',
       customize: 'Edytuj',
       start: 'Początek',
-      end: 'Koniec'
+      end: 'Koniec',
+      startPlaceholder: 'Data początkowa',
+      endPlaceholder: 'Data końcowa',
+      invalidDate: 'Nieprawidłowa data, np. 2026-12-16',
+      dateOrder: 'Data początkowa nie może być późniejsza niż końcowa',
+      dateRequired: 'Wypełnij datę początkową i końcową'
     },
     wordlimit: {
       warn: 'Możesz użyć maksymalnie {0} słów'

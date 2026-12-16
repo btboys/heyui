@@ -99,7 +99,12 @@ export default {
       endTime: 'Fin',
       customize: 'Personalizar',
       start: 'Inicio',
-      end: 'Fin'
+      end: 'Fin',
+      startPlaceholder: 'Fecha inicial',
+      endPlaceholder: 'Fecha final',
+      invalidDate: 'Fecha no válida, por ejemplo 2026-12-16',
+      dateOrder: 'La fecha inicial no puede ser posterior a la final',
+      dateRequired: 'Rellene la fecha inicial y la final'
     },
     wordlimit: { warn: 'Estás limitado a {0} palabras' },
     wordcount: { warn: 'Te has excedido {0} palabras' },

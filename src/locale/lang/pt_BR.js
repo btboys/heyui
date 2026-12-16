@@ -109,7 +109,12 @@ const lang = {
       endTime: 'Fim',
       customize: 'personalizar',
       start: 'Início',
-      end: 'Fim'
+      end: 'Fim',
+      startPlaceholder: 'Data inicial',
+      endPlaceholder: 'Data final',
+      invalidDate: 'Data inválida, por exemplo 2026-12-16',
+      dateOrder: 'A data inicial não pode ser posterior à final',
+      dateRequired: 'Preencha a data inicial e a final'
     },
     wordlimit: {
       warn: 'Você está limitado a entrar {0} palavras'

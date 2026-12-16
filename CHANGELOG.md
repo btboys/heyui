@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.5.3](https://github.com/btboys/heyui/compare/v2.5.2...v2.5.3) (2026-12-16)
+
+
+### Features
+
+* **date-range-picker:** 日期范围支持键盘直接输入起止日期，按月/年/周区间保持只读 ([b30d06d](https://github.com/btboys/heyui/commit/b30d06df))
+
 ### [2.5.2](https://github.com/btboys/heyui/compare/v2.5.1...v2.5.2) (2026-10-19)
 
 

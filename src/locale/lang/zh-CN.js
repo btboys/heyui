@@ -113,7 +113,8 @@ const lang = {
       startPlaceholder: '开始日期',
       endPlaceholder: '结束日期',
       invalidDate: '日期格式不正确，请输入如 2026-12-16',
-      dateOrder: '开始日期不能晚于结束日期'
+      dateOrder: '开始日期不能晚于结束日期',
+      dateRequired: '请同时填写开始日期和结束日期'
     },
     wordlimit: {
       warn: '您最多可以输入{0}个字'

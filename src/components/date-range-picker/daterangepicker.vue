@@ -169,10 +169,10 @@ export default {
       return this.type === 'date' && !this.disabled;
     },
     startPlaceholder() {
-      return this.hlang('h.datepicker.startPlaceholder');
+      return this.placeholder || this.hlang('h.datepicker.startPlaceholder');
     },
     endPlaceholder() {
-      return this.hlang('h.datepicker.endPlaceholder');
+      return this.placeholder || this.hlang('h.datepicker.endPlaceholder');
     },
     shortcuts() {
       return (this.option && this.option.shortcuts) || [];
@@ -199,8 +199,17 @@ export default {
     }
   },
   watch: {
-    modelValue() {
-      this.parse(this.modelValue);
+    // 深监听：父级常以 dateRange.value.start = x / Object.assign(dateRange.value, y) 原地回填，
+    // 浅监听感知不到，输入框会停留在旧日期，与已刷新的数据不一致
+    modelValue: {
+      deep: true,
+      handler() {
+        // 用户正在输入时数据库变化不覆盖草稿，避免打字被打断
+        if (this.inputFocus) {
+          return;
+        }
+        this.parse(this.modelValue);
+      }
     },
     disabled() {
       if (this.disabled) {
@@ -341,6 +350,13 @@ export default {
       }
       this.inputFocus = false;
       this.commitInput(false);
+      // 编辑期间父级的原地回填会被跳过，失焦后以父级当前值为准补齐，避免显示值与实际筛选条件长期不一致
+      this.$nextTick(() => {
+        const value = this.modelValue || {};
+        if ((value.start || '') !== (this.nowDate.start || '') || (value.end || '') !== (this.nowDate.end || '')) {
+          this.parse(value);
+        }
+      });
     },
     /**
      * @param {Boolean} warn 回车提交时提示错误；失焦提交只静默回退，避免切换筛选条件时频繁弹提示
@@ -359,6 +375,11 @@ export default {
         return;
       }
       if (this.bothChoose && (!start || !end)) {
+        // 必须同时选择两端，单边输入不生效，草稿一并回退以免界面与生效值不一致
+        if (warn) {
+          message.warn(this.hlang('h.datepicker.dateRequired'));
+        }
+        this.syncInput();
         return;
       }
       if (!start && !end) {
