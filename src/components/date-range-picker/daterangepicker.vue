@@ -10,10 +10,10 @@
           :placeholder="startPlaceholder"
           :disabled="disabled"
           @input="inputStart = $event.target.value"
-          @keydown.enter.prevent="commitInput(true)"
-          @keydown.esc.prevent="syncInput"
+          @keydown.enter.prevent="onInputEnter"
+          @keydown.esc.prevent="onInputEsc"
           @focus="onInputFocus"
-          @click.stop
+          @click.stop="onInputClick"
         />
         <span class="h-datetime-input-separator">-</span>
         <input
@@ -23,16 +23,16 @@
           :placeholder="endPlaceholder"
           :disabled="disabled"
           @input="inputEnd = $event.target.value"
-          @keydown.enter.prevent="commitInput(true)"
-          @keydown.esc.prevent="syncInput"
+          @keydown.enter.prevent="onInputEnter"
+          @keydown.esc.prevent="onInputEsc"
           @focus="onInputFocus"
-          @click.stop
+          @click.stop="onInputClick"
         />
       </div>
       <input v-else type="text" class="h-input" :value="show" readonly :placeholder="showPlaceholder" :disabled="disabled" />
       <i class="h-icon-calendar"></i>
     </div>
-    <div :class="datePickerCls" class="h-date-picker">
+    <div :class="datePickerCls" class="h-date-picker" @mousedown="onPanelMouseDown">
       <div v-if="isShow" class="h-date-container h-date-range-container">
         <div v-if="shortcuts.length > 0" class="h-date-shortcut">
           <div v-for="s of shortcuts" :key="s.title" @click="setShortcutValue(s)">{{ s.title }}</div>
@@ -336,20 +336,52 @@ export default {
     },
     onInputFocus() {
       this.inputFocus = true;
-      // 手工编辑时收起日历，避免弹层遮挡输入框；
-      // 同时把日历里未点「确定」的选择回退到已生效值，保证输入框与界面状态一致
-      if (this.dropdown && this.dropdown.isOpen) {
-        this.dropdown.hide();
-        this.parseValue(this.modelValue || {});
+      // 光标进入输入框即展开日历面板，手工输入与日历选择可并存
+      this.openPanel();
+    },
+    onInputClick() {
+      // 面板被 Esc / 回车收起后，点击输入框（焦点未变）需要重新展开
+      this.openPanel();
+    },
+    openPanel() {
+      if (!this.inputable || !this.dropdown || this.dropdown.isOpen) {
+        return;
       }
+      this.dropdown.show();
+    },
+    /**
+     * 面板内部按下鼠标时保留输入框焦点：否则 input 先 blur，会把草稿当作失焦提交并收起面板，
+     * 日历里的日期点选就变成了「点一次面板消失」。click 事件不受影响，日历/按钮照常响应。
+     */
+    onPanelMouseDown(event) {
+      if (this.inputable && this.inputFocus) {
+        event.preventDefault();
+      }
+    },
+    onInputEnter() {
+      if (this.commitInput(true)) {
+        this.hide();
+      }
+    },
+    onInputEsc() {
+      this.syncInput();
+      this.hide();
     },
     onRangeFocusOut(event) {
       let range = this.$el.querySelector('.h-datetime-input-range');
       if (event.relatedTarget && range && range.contains(event.relatedTarget)) {
         return;
       }
+      // 焦点仍落在面板里时不提交、不收起
+      if (event.relatedTarget && this.dropdown && this.dropdown.popNode && this.dropdown.popNode.contains(event.relatedTarget)) {
+        return;
+      }
       this.inputFocus = false;
       this.commitInput(false);
+      // 点击页面其它位置由 dropdown 的全局 click 收起；键盘 Tab 移出组件时这里显式收起
+      if (event.relatedTarget) {
+        this.hide();
+      }
       // 编辑期间父级的原地回填会被跳过，失焦后以父级当前值为准补齐，避免显示值与实际筛选条件长期不一致
       this.$nextTick(() => {
         const value = this.modelValue || {};
@@ -363,7 +395,7 @@ export default {
      */
     commitInput(warn) {
       if (!this.inputable) {
-        return;
+        return false;
       }
       const start = this.parseInputDate(this.inputStart);
       const end = this.parseInputDate(this.inputEnd);
@@ -372,7 +404,7 @@ export default {
           message.warn(this.hlang('h.datepicker.invalidDate'));
         }
         this.syncInput();
-        return;
+        return false;
       }
       if (this.bothChoose && (!start || !end)) {
         // 必须同时选择两端，单边输入不生效，草稿一并回退以免界面与生效值不一致
@@ -380,27 +412,28 @@ export default {
           message.warn(this.hlang('h.datepicker.dateRequired'));
         }
         this.syncInput();
-        return;
+        return false;
       }
       if (!start && !end) {
         // 两端都清空时与日历「清除」保持同一口径：不传空串，避免后端把 '' 当日期解析
         this.updateValue({});
         this.$emit('confirm');
-        return;
+        return true;
       }
       if (start && end && manba(start, this.nowFormat).time() > manba(end, this.nowFormat).time()) {
         if (warn) {
           message.warn(this.hlang('h.datepicker.dateOrder'));
         }
         this.syncInput();
-        return;
+        return false;
       }
       if (start === (this.nowDate.start || '') && end === (this.nowDate.end || '')) {
         this.syncInput();
-        return;
+        return true;
       }
       this.updateValue({start, end});
       this.$emit('confirm');
+      return true;
     },
     clear() {
       this.$emit('clear');
