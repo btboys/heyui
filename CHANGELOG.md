@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.5.5](https://github.com/btboys/heyui/compare/v2.5.4...v2.5.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* **date-range-picker:** 输入框聚焦即展开面板并支持手输 ([c2d31f8](https://github.com/btboys/heyui/commit/c2d31f8011af5a2ed4510039922cb0e8208027a9))
+
 ### [2.5.4](https://github.com/btboys/heyui/compare/v2.5.3...v2.5.4) (2026-12-16)
 
 
